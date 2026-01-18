@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Smart Page Analyzer & Notes",
+  "version": "1.0",
+  "description": "Analyze pages, save notes, get summaries",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["content.css"]
+    }
+  ],
+  "action": {
+    "default_title": "Analyze Page"
+  }
+}

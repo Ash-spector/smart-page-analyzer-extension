@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      width: 400px;
+      max-height: 600px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f8fafc;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      color: white;
+      padding: 20px;
+    }
+    
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    
+    .subtitle {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+    
+    .api-section {
+      padding: 16px;
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .api-input-group {
+      margin-bottom: 12px;
+    }
+    
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+    
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #e5e7eb;
+      border-radius: 6px;
+      font-size: 13px;
+      transition: border-color 0.2s;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: #3b82f6;
+    }
+    
+    .btn {
+      width: 100%;
+      padding: 10px;
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.2s;
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+    
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    .btn-small {
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+    
+    .content {
+      padding: 16px;
+      max-height: 400px;
+      overflow-y: auto;
+      background: white;
+    }
+    
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1f2937;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    .highlight-item {
+      background: #fef3c7;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      border-left: 3px solid #f59e0b;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    
+    .summary-box {
+      background: #dbeafe;
+      padding: 16px;
+      border-radius: 6px;
+      border-left: 3px solid #3b82f6;
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #6b7280;
+    }
+    
+    .spinner {
+      border: 3px solid #f3f4f6;
+      border-top: 3px solid #3b82f6;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 10px;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #9ca3af;
+    }
+    
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    
+    .success {
+      background: #d1fae5;
+      color: #065f46;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    
+    .error {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+    
+    .api-status {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    
+    .api-status.connected {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    
+    .api-status.disconnected {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🤖 Auto Highlighter & AI Summarizer</h1>
+    <div class="subtitle">Automatically highlights important content</div>
+  </div>
+  
+  <div class="api-section">
+    <div class="api-input-group">
+      <label>
+        OpenAI API Key 
+        <span class="api-status disconnected" id="api-status">Not Connected</span>
+      </label>
+      <input type="password" id="api-key" placeholder="sk-...">
+    </div>
+    <button class="btn btn-small" id="save-api-key">💾 Save API Key</button>
+    <div style="font-size: 11px; color: #6b7280; margin-top: 8px;">
+      Get your API key from: <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a>
+    </div>
+  </div>
+  
+  <div class="content">
+    <div id="message-area"></div>
+    
+    <div style="margin-bottom: 20px;">
+      <div class="section-title">🖍️ Auto-Highlighted Content</div>
+      <button class="btn" id="analyze-page">🔍 Analyze Current Page</button>
+      <div id="highlights-area"></div>
+    </div>
+    
+    <div>
+      <div class="section-title">🤖 AI Summary</div>
+      <button class="btn" id="generate-summary">✨ Generate Summary with OpenAI</button>
+      <div id="summary-area"></div>
+    </div>
+    
+    <div class="btn-group" style="margin-top: 20px;">
+      <button class="btn btn-small" id="download-all" style="background: #10b981;">📥 Download</button>
+      <button class="btn btn-small" id="clear-all" style="background: #ef4444;">🗑️ Clear All</button>
+    </div>
+  </div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>
