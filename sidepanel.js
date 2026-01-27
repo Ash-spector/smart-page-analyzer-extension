@@ -1,3 +1,10 @@
+// ================================
+// GLOBAL STATE VARIABLES
+// ================================
+let allPages = [];
+let currentPageData = null;
+
+// Load previously analyzed pages
 loadAllPages();
 
 // UI Event Listeners
@@ -403,9 +410,7 @@ function showSummary(type) {
 }
 
 // ================================
-// PDF DOWNLOAD FUNCTION
-// ================================
-function downloadAsPDF() {
+async function downloadAsPDF() {
   if (allPages.length === 0) {
     showMessage("⚠️ No data to download", "error");
     return;
@@ -413,13 +418,26 @@ function downloadAsPDF() {
 
   showLoading("📄 Creating your PDF...");
 
+  // Small delay to ensure everything is ready
+  await new Promise(resolve => setTimeout(resolve, 200));
+
   try {
-    const { jsPDF } = window.jspdf;
+    // Detailed check
+    console.log('Checking jsPDF...');
+    console.log('window.jspdf:', window.jspdf);
     
-    if (!jsPDF) {
-      throw new Error("PDF library not loaded. Please refresh the page.");
+    if (typeof window.jspdf === 'undefined') {
+      throw new Error("PDF library not loaded from CDN. Please reload the side panel or check your internet connection.");
     }
 
+    const { jsPDF } = window.jspdf;
+    console.log('jsPDF constructor:', jsPDF);
+    
+    if (!jsPDF) {
+      throw new Error("jsPDF constructor not found.");
+    }
+
+    console.log('Creating new PDF document...');
     const doc = new jsPDF();
     let y = 20;
     const pageHeight = doc.internal.pageSize.height;
@@ -437,10 +455,11 @@ function downloadAsPDF() {
     };
 
     const addText = (text, fontSize, color, bold = false) => {
+      if (!text) return;
       doc.setFontSize(fontSize);
       doc.setTextColor(color[0], color[1], color[2]);
       doc.setFont(undefined, bold ? 'bold' : 'normal');
-      const lines = doc.splitTextToSize(text, maxWidth);
+      const lines = doc.splitTextToSize(String(text), maxWidth);
       lines.forEach(line => {
         checkAddPage();
         doc.text(line, margin, y);
@@ -448,6 +467,7 @@ function downloadAsPDF() {
       });
     };
 
+    console.log('Adding title page...');
     // Title Page
     doc.setFontSize(22);
     doc.setTextColor(102, 126, 234);
@@ -463,8 +483,10 @@ function downloadAsPDF() {
     doc.text(`Total Pages: ${allPages.length}`, margin, y);
     y += 20;
 
+    console.log(`Processing ${allPages.length} pages...`);
     // Process each page
     allPages.forEach((page, index) => {
+      console.log(`Adding page ${index + 1}: ${page.title}`);
       checkAddPage(35);
 
       // Page title
@@ -472,44 +494,54 @@ function downloadAsPDF() {
       y += 3;
 
       // URL
-      doc.setFontSize(9);
-      doc.setTextColor(50, 50, 150);
-      doc.setFont(undefined, 'italic');
-      const urlLines = doc.splitTextToSize(page.url, maxWidth);
-      urlLines.forEach(line => {
-        checkAddPage();
-        doc.text(line, margin, y);
-        y += 4;
-      });
-      y += 5;
+      if (page.url) {
+        doc.setFontSize(9);
+        doc.setTextColor(50, 50, 150);
+        doc.setFont(undefined, 'italic');
+        const urlLines = doc.splitTextToSize(page.url, maxWidth);
+        urlLines.forEach(line => {
+          checkAddPage();
+          doc.text(line, margin, y);
+          y += 4;
+        });
+        y += 5;
+      }
 
       // Stats
-      doc.setFontSize(9);
-      doc.setTextColor(100);
-      doc.setFont(undefined, 'normal');
-      doc.text(`${page.timestamp} | ${page.wordCount} words`, margin, y);
-      y += 10;
+      if (page.timestamp && page.wordCount) {
+        doc.setFontSize(9);
+        doc.setTextColor(100);
+        doc.setFont(undefined, 'normal');
+        doc.text(`${page.timestamp} | ${page.wordCount} words`, margin, y);
+        y += 10;
+      }
 
       // Keywords
-      checkAddPage(15);
-      addText("Main Topics:", 12, [0, 0, 0], true);
-      y += 2;
-      addText(page.keywords.join(", "), 10, [30, 64, 175]);
-      y += 10;
+      if (page.keywords && page.keywords.length > 0) {
+        checkAddPage(15);
+        addText("Main Topics:", 12, [0, 0, 0], true);
+        y += 2;
+        addText(page.keywords.join(", "), 10, [30, 64, 175]);
+        y += 10;
+      }
 
       // Simple Summary
-      checkAddPage(20);
-      addText("Simple Summary:", 12, [5, 150, 105], true);
-      y += 3;
-      addText(page.simpleSummary, 10, [40, 40, 40]);
-      y += 8;
+      if (page.simpleSummary) {
+        checkAddPage(20);
+        addText("Simple Summary:", 12, [5, 150, 105], true);
+        y += 3;
+        addText(page.simpleSummary, 10, [40, 40, 40]);
+        y += 8;
+      }
 
       // Detailed Explanation
-      checkAddPage(20);
-      addText("Detailed Explanation:", 12, [37, 99, 235], true);
-      y += 3;
-      addText(page.detailedExplanation, 10, [40, 40, 40]);
-      y += 10;
+      if (page.detailedExplanation) {
+        checkAddPage(20);
+        addText("Detailed Explanation:", 12, [37, 99, 235], true);
+        y += 3;
+        addText(page.detailedExplanation, 10, [40, 40, 40]);
+        y += 10;
+      }
 
       // Key Points
       if (page.keyPoints && page.keyPoints.length > 0) {
@@ -546,16 +578,20 @@ function downloadAsPDF() {
       y += 15;
     });
 
+    console.log('Saving PDF...');
     const fileName = `page-summary-${Date.now()}.pdf`;
     doc.save(fileName);
     
     hideLoading();
     showMessage("✅ PDF downloaded successfully!", "success");
+    console.log('PDF download complete!');
 
   } catch (err) {
     console.error("PDF Error:", err);
+    console.error("Error details:", err.message);
+    console.error("Stack trace:", err.stack);
     hideLoading();
-    showMessage("❌ PDF Error: " + err.message, "error");
+    showMessage(`❌ PDF Error: ${err.message}`, "error");
   }
 }
 
