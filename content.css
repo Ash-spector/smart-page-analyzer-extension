@@ -2,10 +2,10 @@
 .auto-keyword-highlight {
   background: linear-gradient(120deg, #fef08a 0%, #fde047 100%) !important;
   padding: 2px 4px !important;
-  border-radius: 3px;
+  border-radius: 3px !important;
   font-weight: 600 !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-  transition: background 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
+  transition: background 0.2s ease !important;
 }
 
 .auto-keyword-highlight:hover {

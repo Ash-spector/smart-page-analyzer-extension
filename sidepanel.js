@@ -4,15 +4,29 @@
 let allPages = [];
 let currentPageData = null;
 
-// Load previously analyzed pages
-loadAllPages();
-
-// UI Event Listeners
-document.getElementById("analyze-btn").addEventListener("click", analyzeCurrentPage);
-document.getElementById("summary-current").addEventListener("click", () => showSummary("current"));
-document.getElementById("summary-all").addEventListener("click", () => showSummary("all"));
-document.getElementById("download-btn").addEventListener("click", downloadAsPDF);
-document.getElementById("clear-btn").addEventListener("click", clearAllData);
+// ================================
+// INITIALIZE ON PAGE LOAD
+// ================================
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('Side panel loaded');
+  
+  // Load previously analyzed pages
+  loadAllPages();
+  
+  // UI Event Listeners
+  document.getElementById("analyze-btn").addEventListener("click", analyzeCurrentPage);
+  document.getElementById("summary-current").addEventListener("click", () => showSummary("current"));
+  document.getElementById("summary-all").addEventListener("click", () => showSummary("all"));
+  document.getElementById("download-btn").addEventListener("click", downloadAsPDF);
+  document.getElementById("clear-btn").addEventListener("click", clearAllData);
+  
+  // Check if jsPDF is loaded
+  if (typeof window.jspdf === 'undefined') {
+    console.warn('jsPDF library not loaded yet');
+  } else {
+    console.log('jsPDF library loaded successfully');
+  }
+});
 
 // ================================
 // MAIN ANALYZE FUNCTION
@@ -27,6 +41,17 @@ async function analyzeCurrentPage() {
 
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    
+    if (!tab || !tab.id) {
+      throw new Error("No active tab found");
+    }
+    
+    console.log("Analyzing tab:", tab.url);
+
+    // Check if we can access this page
+    if (tab.url.startsWith('chrome://') || tab.url.startsWith('chrome-extension://') || tab.url.startsWith('edge://')) {
+      throw new Error("Cannot analyze browser internal pages. Please navigate to a regular webpage.");
+    }
 
     const results = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
@@ -410,6 +435,8 @@ function showSummary(type) {
 }
 
 // ================================
+// PDF DOWNLOAD FUNCTION
+// ================================
 async function downloadAsPDF() {
   if (allPages.length === 0) {
     showMessage("⚠️ No data to download", "error");
@@ -418,26 +445,23 @@ async function downloadAsPDF() {
 
   showLoading("📄 Creating your PDF...");
 
-  // Small delay to ensure everything is ready
+  // Small delay to ensure jsPDF is ready
   await new Promise(resolve => setTimeout(resolve, 200));
 
   try {
-    // Detailed check
-    console.log('Checking jsPDF...');
-    console.log('window.jspdf:', window.jspdf);
-    
+    // Check if jsPDF is loaded
+    console.log('Checking jsPDF availability...');
     if (typeof window.jspdf === 'undefined') {
-      throw new Error("PDF library not loaded from CDN. Please reload the side panel or check your internet connection.");
+      throw new Error("PDF library not loaded. Please refresh the side panel and try again.");
     }
 
     const { jsPDF } = window.jspdf;
-    console.log('jsPDF constructor:', jsPDF);
     
     if (!jsPDF) {
-      throw new Error("jsPDF constructor not found.");
+      throw new Error("jsPDF constructor not found. Please refresh the page.");
     }
 
-    console.log('Creating new PDF document...');
+    console.log('Creating PDF document...');
     const doc = new jsPDF();
     let y = 20;
     const pageHeight = doc.internal.pageSize.height;
@@ -467,7 +491,6 @@ async function downloadAsPDF() {
       });
     };
 
-    console.log('Adding title page...');
     // Title Page
     doc.setFontSize(22);
     doc.setTextColor(102, 126, 234);
@@ -483,8 +506,8 @@ async function downloadAsPDF() {
     doc.text(`Total Pages: ${allPages.length}`, margin, y);
     y += 20;
 
-    console.log(`Processing ${allPages.length} pages...`);
     // Process each page
+    console.log(`Processing ${allPages.length} pages...`);
     allPages.forEach((page, index) => {
       console.log(`Adding page ${index + 1}: ${page.title}`);
       checkAddPage(35);
@@ -589,7 +612,6 @@ async function downloadAsPDF() {
   } catch (err) {
     console.error("PDF Error:", err);
     console.error("Error details:", err.message);
-    console.error("Stack trace:", err.stack);
     hideLoading();
     showMessage(`❌ PDF Error: ${err.message}`, "error");
   }
